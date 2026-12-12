@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Pricewise | Compare Prices Across India</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: "DM Sans", sans-serif; background: #f6f7fb; color: #172033; }
+    h1, h2, h3 { font-family: "Manrope", sans-serif; }
+    .shadow-soft { box-shadow: 0 16px 45px rgba(31, 45, 80, .07); }
+    .spinner { width: 42px; height: 42px; border: 4px solid #dfe5f0; border-top-color: #6758e8; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .product-image { background: #fff; }
+    [data-product-image], .relative > [data-image-fallback] { position: absolute; inset: 0; }
+    .drawer-link { display: flex; width: 100%; align-items: center; gap: .75rem; border-radius: .75rem; padding: .8rem .75rem; text-align: left; transition: background-color .15s, color .15s; }
+    .drawer-link:hover { background: #f5f3ff; color: #6d28d9; }
+    .home-category[aria-pressed="true"] { border-color: #8b5cf6; background: #f5f3ff; }
+    .hide-scrollbar { scrollbar-width: none; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-3 px-5 py-3 lg:px-8">
+      <button id="open-drawer" type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-violet-700" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navigation-drawer">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a href="#" data-home-link class="flex items-center gap-3" aria-label="Pricewise home">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-600 text-lg font-bold text-white">₹</span>
+        <span class="text-lg font-extrabold tracking-tight">pricewise<span class="text-violet-600">.</span></span>
+      </a>
+      <span class="ml-auto hidden items-center gap-2 text-sm font-medium text-slate-500 sm:flex">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Compare India's top stores
+      </span>
+      <button id="auth-open" type="button" class="rounded-xl border border-violet-200 px-3 py-2 text-xs font-bold text-violet-700 hover:bg-violet-50">Sign In / Sign Up</button>
+      <div id="auth-user-menu" class="hidden flex items-center gap-2">
+        <span id="auth-user-name" class="max-w-32 truncate text-sm font-semibold text-slate-600"></span>
+        <button id="auth-signout" type="button" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <button id="drawer-backdrop" type="button" class="fixed inset-0 z-50 hidden bg-slate-950/50 opacity-0 transition-opacity" aria-label="Close navigation menu"></button>
+  <aside id="navigation-drawer" class="fixed inset-y-0 left-0 z-[60] flex w-80 max-w-[88vw] -translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300" aria-label="Pricewise navigation" aria-hidden="true">
+    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <a href="#" data-home-link class="flex items-center gap-3" aria-label="Pricewise home">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-violet-600 font-bold text-white">₹</span>
+        <span class="font-extrabold tracking-tight">pricewise<span class="text-violet-600">.</span></span>
+      </a>
+      <button id="close-drawer" type="button" class="grid h-9 w-9 place-items-center rounded-lg text-xl text-slate-500 hover:bg-slate-100" aria-label="Close navigation menu">×</button>
+    </div>
+    <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm font-semibold text-slate-700" aria-label="Application menu">
+      <button type="button" data-drawer-action="compare" class="drawer-link">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8 10.8h5.6M10.8 8v5.6"/></svg>
+        <span>Compare Prices</span>
+      </button>
+      <button type="button" data-drawer-action="coupons" class="drawer-link">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V6Z"/><path d="M13 8v2m0 4v2"/></svg>
+        <span>Coupons &amp; Promo Codes</span>
+      </button>
+      <button type="button" data-drawer-action="sales" class="drawer-link">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+        <span>Live Store Sales &amp; Offers</span>
+      </button>
+      <button type="button" data-drawer-action="trends" class="drawer-link">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5m0 14h18"/><path d="m6 15 4-4 3 2 5-6"/></svg>
+        <span>30-Day Price Trends</span>
+      </button>
+      <button id="open-tracked" type="button" data-drawer-action="tracked" class="drawer-link">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.8c0 5.3-8.8 11-8.8 11s-8.8-5.7-8.8-11A4.8 4.8 0 0 1 12 6.3a4.8 4.8 0 0 1 8.8 2.5Z"/></svg>
+        <span class="flex-1 text-left">Tracked Deals</span>
+        <span id="tracked-count" class="rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-700">0</span>
+      </button>
+      <button id="drawer-recent-toggle" type="button" class="drawer-link" data-drawer-action="recent">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M4 5l2 2"/></svg>
+        <span class="flex-1 text-left">Recent Searches</span>
+      </button>
+    </nav>
+    <div class="border-t border-slate-100 p-4">
+      <button id="drawer-auth-open" type="button" class="w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white hover:bg-violet-700">Sign In / Sign Up</button>
+      <button id="drawer-auth-signout" type="button" class="hidden w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Sign Out</button>
+      <p class="mt-3 px-1 text-xs leading-5 text-slate-400">Compare prices, follow deals, and find your next save.</p>
+    </div>
+  </aside>
+
+  <main class="mx-auto max-w-7xl px-5 pb-16 pt-12 lg:px-8 lg:pt-16">
+    <section id="compare-section" data-page-view="home search" class="mx-auto max-w-3xl scroll-mt-28 text-center">
+      <p class="mb-4 text-xs font-bold uppercase tracking-[.2em] text-violet-600">Shop smarter, save more</p>
+      <h1 class="text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">SHOP SMARTER, SAVE MORE <span class="text-violet-600">- The best price is out there.</span></h1>
+      <p class="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-500">Compare prices from India's favorite stores and find your next great deal.</p>
+
+      <div class="relative mt-8">
+        <form id="search-form" class="shadow-soft flex rounded-2xl border border-slate-200 bg-white p-2 text-left focus-within:border-violet-300">
+          <label for="search-input" class="sr-only">Search products</label>
+          <span class="flex items-center pl-3 text-slate-400" aria-hidden="true">⌕</span>
+          <input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-autocomplete" placeholder="Search product name or paste Amazon/Flipkart product URL..." class="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400" autocomplete="off">
+          <button id="search-button" type="submit" class="rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-700">Compare prices</button>
+        </form>
+        <div id="search-autocomplete" role="listbox" class="shadow-soft absolute left-0 right-0 top-full z-30 mt-2 hidden max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 text-left"></div>
+      </div>
+
+      <div id="home-categories" class="hide-scrollbar mt-6 flex gap-3 overflow-x-auto pb-2 text-left" aria-label="Shop by category">
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="mobiles" data-search-category="electronics">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-sky-100 text-2xl">📱</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Mobiles &amp; Tablets</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="laptops" data-search-category="electronics">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-violet-100 text-2xl">💻</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Laptops &amp; Tech</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="fashion" data-search-category="fashion">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-pink-100 text-2xl">👕</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Men's &amp; Women's Fashion</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="fashion-accessories" data-search-category="fashion">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-rose-100 text-2xl">⌚</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Fashion Accessories</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="footwear" data-search-category="fashion">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-orange-100 text-2xl">👟</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Footwear &amp; Bags</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="beauty" data-search-category="beauty">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-fuchsia-100 text-2xl">✨</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Beauty &amp; Personal Care</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="makeup" data-search-category="beauty">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-fuchsia-100 text-2xl">💄</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Makeup Products</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="home-kitchen" data-search-category="groceries & home">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-2xl">🏠</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Home &amp; Kitchen</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="appliances" data-search-category="electronics">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-indigo-100 text-2xl">📺</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Appliances &amp; TV</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="groceries" data-search-category="groceries & home">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-2xl">🧺</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Groceries &amp; Essentials</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="watches-audio" data-search-category="electronics">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-cyan-100 text-2xl">🎧</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Audio &amp; Headphones</span>
+        </button>
+        <button type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28" data-browse-category="sports" data-search-category="all">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-lime-100 text-2xl">🏋️</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Sports &amp; Fitness</span>
+        </button>
+        <button id="home-hot-deals" type="button" class="home-category group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-sm sm:w-28">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl bg-rose-100 text-2xl">🏷️</span><span class="text-center text-xs font-semibold leading-4 text-slate-600 group-hover:text-violet-700">Hot Deals &amp; Coupons</span>
+        </button>
+      </div>
+
+    </section>
+
+    <section data-page-view="home" class="mt-8" aria-labelledby="trending-title">
+      <div class="mb-4">
+        <p class="text-xs font-bold uppercase tracking-[.18em] text-violet-600">Trending now</p>
+        <h2 id="trending-title" class="mt-1 text-xl font-extrabold text-slate-900">Trending Products</h2>
+      </div>
+      <div id="trending-products" class="hide-scrollbar flex gap-4 overflow-x-auto pb-3" aria-live="polite">
+        <p class="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">Loading live trending products...</p>
+      </div>
+    </section>
+
+    <section id="category-products-section" data-page-view="category" class="hidden mt-8" aria-live="polite">
+      <button id="category-back-home" type="button" class="mb-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-violet-300 hover:text-violet-700">← Back to Home</button>
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[.18em] text-violet-600">Popular category picks</p>
+          <h2 id="category-products-title" class="mt-1 text-2xl font-extrabold text-slate-900"></h2>
+        </div>
+        <p id="category-products-note" class="text-xs text-slate-500">Fetched store listings; compare for current cross-store offers.</p>
+      </div>
+      <div id="category-products-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+      <nav id="category-pagination" class="mt-6 flex flex-wrap items-center justify-center gap-2" aria-label="Category product pages"></nav>
+    </section>
+
+    <section data-page-view="home" class="mt-10">
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[.18em] text-violet-600">Find something you love</p>
+          <h2 class="mt-1 text-2xl font-extrabold text-slate-900">Popular Picks Across India</h2>
+        </div>
+        <p class="text-xs text-slate-400">Real store listings with fetched prices and product images.</p>
+      </div>
+      <div id="popular-products" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-live="polite">
+        <p class="text-sm text-slate-500">Loading live popular products...</p>
+      </div>
+    </section>
+
+    <section id="recent-searches-section" data-page-view="recent" class="hidden mt-8">
+      <button type="button" data-back-home class="mb-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-violet-300 hover:text-violet-700">← Back to Home</button>
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[.18em] text-violet-600">Pick up where you left off</p>
+          <h2 class="mt-1 text-2xl font-extrabold text-slate-900">Recent Searches / Keep Shopping For</h2>
+        </div>
+      </div>
+      <div id="home-recent-list" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-live="polite">
+        <p class="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-4 text-sm text-slate-500">Your recent product comparisons will appear here.</p>
+      </div>
+    </section>
+
+    <section id="status-area" data-page-view="search" class="mx-auto mt-12 hidden max-w-3xl text-center" aria-live="polite">
+      <div class="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-12">
+        <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-violet-100 text-2xl text-violet-700">⌕</div>
+        <h2 class="mt-5 text-lg font-bold text-slate-800">Ready when you are</h2>
+        <p class="mt-2 text-sm text-slate-500">Search for a product or choose a trending item to compare prices.</p>
+      </div>
+    </section>
+
+    <section id="results-section" data-page-view="search" class="mt-10 hidden">
+      <div id="best-deal" class="mb-6"></div>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p id="results-summary" class="text-sm font-semibold text-slate-600"></p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="force-refresh" type="button" class="rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-bold text-violet-700 transition hover:bg-violet-50">Force Live Refresh</button>
+          <p id="track-feedback" class="text-xs text-emerald-700" aria-live="polite"></p>
+          <p id="cache-label" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-500" aria-live="polite"></p>
+        </div>
+      </div>
+      <div id="filter-toolbar" class="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <label class="flex min-w-44 flex-1 flex-col gap-1.5 text-xs font-semibold text-slate-500">
+          Sort By
+          <select id="sort-select" class="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:border-violet-400">
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="rating-desc">Highest Rated</option>
+            <option value="best-value">Best Value (Price + Rating)</option>
+          </select>
+        </label>
+
+        <div id="stores-menu" class="relative">
+          <span class="mb-1.5 block text-xs font-semibold text-slate-500">Filter by store</span>
+          <button id="stores-toggle" type="button" class="flex h-10 min-w-32 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:border-violet-300" aria-expanded="false" aria-controls="stores-popover">
+            <span id="stores-label">Stores (All)</span><span aria-hidden="true" class="text-slate-400">⌄</span>
+          </button>
+          <div id="stores-popover" class="absolute left-0 top-full z-30 mt-2 hidden w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-soft">
+            <div class="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
+              <span class="text-xs font-bold uppercase tracking-wide text-slate-400">Stores</span>
+              <div class="flex gap-2">
+                <button id="stores-select-all" type="button" class="text-xs font-semibold text-violet-600 hover:text-violet-800">Select All</button>
+                <button id="stores-clear" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Clear</button>
+              </div>
+            </div>
+            <div id="store-filters" class="max-h-56 space-y-2 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <fieldset class="flex items-end gap-2">
+          <legend class="mb-1.5 text-xs font-semibold text-slate-500">Price Range</legend>
+          <label class="flex h-10 items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs text-slate-400">
+            Min ₹ <input id="min-price" type="number" min="0" inputmode="decimal" placeholder="Any" class="w-20 bg-transparent text-sm text-slate-700 outline-none" aria-label="Minimum price">
+          </label>
+          <label class="flex h-10 items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs text-slate-400">
+            Max ₹ <input id="max-price" type="number" min="0" inputmode="decimal" placeholder="Any" class="w-20 bg-transparent text-sm text-slate-700 outline-none" aria-label="Maximum price">
+          </label>
+        </fieldset>
+
+        <label class="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600">
+          <input id="four-star-only" type="checkbox" class="h-4 w-4 accent-violet-600"> 4★ &amp; Above
+        </label>
+
+        <div class="ml-auto">
+          <span class="mb-1.5 block text-xs font-semibold text-slate-500">View</span>
+          <div class="flex h-10 rounded-lg border border-slate-200 p-1" role="group" aria-label="Product view">
+            <button id="grid-view" type="button" class="view-button active rounded-md bg-violet-50 px-2.5 text-violet-700" aria-label="Grid View" aria-pressed="true" title="Grid View">
+              <svg aria-hidden="true" viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M2 2h7v7H2V2Zm9 0h7v7h-7V2ZM2 11h7v7H2v-7Zm9 0h7v7h-7v-7Z"/></svg>
+            </button>
+            <button id="table-view" type="button" class="view-button rounded-md px-2.5 text-slate-500 hover:bg-slate-100" aria-label="Table View" aria-pressed="false" title="Table View">
+              <svg aria-hidden="true" viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M2 3h16v3H2V3Zm0 5h16v3H2V8Zm0 5h16v3H2v-3Z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="product-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+      <p id="no-filter-results" class="hidden rounded-xl bg-white p-8 text-center text-sm text-slate-500">No products match these filters.</p>
+    </section>
+
+    <section id="price-trends-section" data-page-view="trends" class="mx-auto mt-8 hidden max-w-5xl scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <button type="button" data-back-home class="mb-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-violet-300 hover:text-violet-700">← Back to Home</button>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[.18em] text-violet-600">Price Trends</p>
+          <h2 id="price-trends-title" class="mt-1 text-xl font-extrabold text-slate-900">30-day price history</h2>
+          <p class="mt-1 text-sm text-slate-500">Daily lowest prices observed for the selected search.</p>
+        </div>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-slate-500">
+          Product
+          <select id="trends-product-select" class="h-10 min-w-48 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"></select>
+        </label>
+        <span class="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700">Last 30 days</span>
+      </div>
+      <p id="price-trends-status" class="mt-5 text-sm text-slate-500" aria-live="polite">Loading observed price history...</p>
+      <div id="price-chart-wrap" class="mt-3 hidden overflow-x-auto">
+        <canvas id="price-history-chart" role="img" aria-label="30-day price history chart" class="h-72 min-w-[600px] w-full"></canvas>
+      </div>
+      <p class="mt-3 text-xs text-slate-400">Price history starts with your first search; daily points are collected from observed comparison results.</p>
+    </section>
+
+      <section id="coupons-section" data-page-view="coupons" class="hidden scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <button type="button" data-back-home class="mb-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-violet-300 hover:text-violet-700">← Back to Home</button>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">Coupons &amp; Promo Codes</h3>
+            <p class="mt-1 text-sm text-slate-500">Copy a code and apply it at the retailer checkout.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="sr-only" for="coupon-category-filter">Filter coupons by category</label>
+            <select id="coupon-category-filter" class="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+              <option value="all">All Categories</option>
+              <option value="electronics">Electronics</option>
+              <option value="fashion">Fashion</option>
+              <option value="groceries & home">Groceries &amp; Home</option>
+            </select>
+            <label class="sr-only" for="coupon-store-filter">Filter coupons by store</label>
+            <select id="coupon-store-filter" class="h-10 min-w-36 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+              <option value="all">All Stores</option>
+            </select>
+          </div>
+        </div>
+        <div id="coupon-grid" class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <p class="text-sm text-slate-500">Loading curated coupon offers...</p>
+        </div>
+      </section>
+
+      <section id="sales-section" data-page-view="sales" class="hidden scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <button type="button" data-back-home class="mb-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-violet-300 hover:text-violet-700">← Back to Home</button>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">Live Store Sales &amp; Offers</h3>
+            <p class="mt-1 text-sm text-slate-500">Curated sale highlights; visit each store to verify current availability.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="sr-only" for="sales-category-filter">Filter sales by category</label>
+            <select id="sales-category-filter" class="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+              <option value="all" selected>All Categories</option>
+              <option value="electronics">Electronics</option>
+              <option value="mobiles">Mobiles</option>
+              <option value="fashion">Fashion</option>
+              <option value="footwear">Footwear</option>
+              <option value="beauty">Beauty</option>
+              <option value="home & kitchen">Home &amp; Kitchen</option>
+              <option value="appliances">Appliances</option>
+              <option value="groceries">Groceries</option>
+            </select>
+            <label class="sr-only" for="sales-store-filter">Filter sales by store</label>
+            <select id="sales-store-filter" class="h-10 min-w-36 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+              <option value="all" selected>All Stores</option>
+            </select>
+          </div>
+        </div>
+        <div id="sales-grid" class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <p class="text-sm text-slate-500">Loading retailer sales...</p>
+        </div>
+      </section>
+    <section id="tracked-dialog" data-page-view="tracked" class="hidden mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="tracked-title">
+      <header class="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div>
+          <h2 id="tracked-title" class="text-lg font-extrabold text-slate-900">Tracked Deals</h2>
+          <p class="mt-1 text-xs text-slate-500">Saved prices are stored in this app's local SQLite database.</p>
+        </div>
+        <button id="close-tracked" type="button" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-violet-300 hover:text-violet-700">← Back to Home</button>
+      </header>
+      <p id="tracked-status" class="px-5 pt-4 text-sm text-slate-500 sm:px-6" aria-live="polite"></p>
+      <div id="tracked-list" class="min-h-24 space-y-3 p-5 pt-3 sm:p-6 sm:pt-3"></div>
+    </section>
+  </main>
+  <div id="toast" class="fixed bottom-5 right-5 z-[80] hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl" role="status" aria-live="polite"></div>
+  <div id="auth-modal" class="fixed inset-0 z-[90] hidden flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-violet-600">Your Pricewise account</p>
+          <h2 id="auth-modal-title" class="mt-1 text-xl font-extrabold text-slate-900">Sign In</h2>
+        </div>
+        <button id="auth-close" type="button" class="grid h-9 w-9 place-items-center rounded-lg text-xl text-slate-500 hover:bg-slate-100" aria-label="Close sign in">×</button>
+      </div>
+      <div class="mb-4 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+        <button id="auth-mode-login" type="button" class="rounded-lg bg-white px-3 py-2 text-sm font-bold text-violet-700 shadow-sm">Sign In</button>
+        <button id="auth-mode-signup" type="button" class="rounded-lg px-3 py-2 text-sm font-bold text-slate-500">Sign Up</button>
+      </div>
+      <form id="auth-form" class="space-y-3">
+        <label id="auth-name-field" class="hidden block text-xs font-semibold text-slate-600">Name
+          <input id="auth-name" type="text" maxlength="100" autocomplete="name" class="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-violet-400">
+        </label>
+        <label class="block text-xs font-semibold text-slate-600">Email
+          <input id="auth-email" type="email" required maxlength="254" autocomplete="email" class="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-violet-400">
+        </label>
+        <label class="block text-xs font-semibold text-slate-600">Password
+          <input id="auth-password" type="password" required minlength="8" maxlength="256" autocomplete="current-password" class="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-violet-400">
+        </label>
+        <p id="auth-feedback" class="min-h-5 text-sm text-rose-600" aria-live="polite"></p>
+        <button id="auth-submit" type="submit" class="w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white hover:bg-violet-700">Sign In</button>
+      </form>
+    </div>
+  </div>
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+      <span>Pricewise · Compare before you buy.</span>
+      <span>Prices are shown in Indian Rupees (₹).</span>
+    </div>
+  </footer>
+  <script src="./app.js"></script>
+</body>
+</html>

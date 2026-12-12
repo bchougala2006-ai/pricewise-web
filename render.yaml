@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: pricewise
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    disk:
+      name: pricewise-data
+      mountPath: /var/data/pricewise
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: PRICEWISE_DATABASE_PATH
+        value: /var/data/pricewise/price_cache.db
+      - key: SERPAPI_KEY
+        sync: false
